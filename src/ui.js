@@ -6,6 +6,7 @@ const button=(id,label,style=ButtonStyle.Secondary)=>new ButtonBuilder().setCust
 const field=(id,label,required=true,placeholder='')=>row(new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(TextInputStyle.Short).setRequired(required).setMaxLength(160).setPlaceholder(placeholder));
 const autoCheckbox=value=>new LabelBuilder().setLabel('Auto production').setDescription('Je prévois de produire moi-même les ressources. Les convois restent possibles après confirmation.').setCheckboxComponent(new CheckboxBuilder().setCustomId('auto_production').setDefault(value===true));
 const autoWarning='⚠️ Cette demande est en auto production. Souhaites-tu quand même déclarer ce convoi ?';
+const LAUNCH_DAYS=30;
 export const actions=()=>[row(button('request','Demander des ressources',ButtonStyle.Success),button('deliver','Déclarer un convoi',ButtonStyle.Success),button('browse','Consulter',ButtonStyle.Primary)),row(button('validate','Valider une demande (droit admin requis)',ButtonStyle.Primary),button('cancel','Annuler / Terminer une demande',ButtonStyle.Danger),button('cancelConvoy','Annuler un convoi déclaré',ButtonStyle.Danger)),row(button('adjust','Modifier une demande',ButtonStyle.Primary),button('launch','Confirmer un lancement',ButtonStyle.Success))];
 const overage=(d,food,wood)=>({pommes:String(BigInt(food??0)>BigInt(d.nbpomme_restant??0)?BigInt(food??0)-BigInt(d.nbpomme_restant??0):0n),materiaux:String(BigInt(wood??0)>BigInt(d.nbmateriaux_restant??0)?BigInt(wood??0)-BigInt(d.nbmateriaux_restant??0):0n)});
 const hasOverage=e=>e.pommes!=='0'||e.materiaux!=='0';
@@ -153,7 +154,8 @@ export class UI {
    }
    if(action==='page'){const s=this.state.get(id,i.user.id);return await i.editReply(this.selection(id,s,Number(arg)));}
    if(['deliver','validate','cancel','browse','adjust','launch'].includes(action)){
-    const member=await this.api.member(i.user.id);const all=await this.snapshot.get();
+    // A launch can await confirmation for 30 days after delivery (site rule), longer than the board's 7 days of finished demands.
+    const member=await this.api.member(i.user.id);const all=action==='launch'&&typeof this.api.demands==='function'?await this.api.demands(LAUNCH_DAYS):await this.snapshot.get();
     // Launches: delivered demands awaiting one (the server sets lancement_attendu), own ones unless chaîne.
     const rows=all.filter(d=>visibleTo(d,member.player_id)).filter(d=>action==='browse'||(action==='launch'?d.lancement_attendu&&(member.is_chaine||d.iddemandeur===member.player_id):!d.fini&&!d.annulee&&(action==='deliver'?d.valide&&d.iddemandeur!==member.player_id:action==='validate'?!d.valide&&member.is_chaine:member.is_chaine||d.iddemandeur===member.player_id)));
     // Consultation lists the most recent request first, so it opens on page 1.

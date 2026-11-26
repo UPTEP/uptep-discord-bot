@@ -27,8 +27,9 @@ export class Api {
   let after='0',all=[];const seen=new Set();
   do{if(seen.has(after))throw new Error('Invalid pagination');seen.add(after);const data=await this.request('/convois?'+new URLSearchParams({discord_id:discordId,apres:after,limite:'100'}));all.push(...data.convois);after=data.suite_apres;}while(after!==null);return all;
  }
- async demands(){
-  let after='0',all=[];const seen=new Set();const since=new Date(Date.now()-7*86400000).toISOString().replace(/\.\d{3}Z$/,'Z');
+ // Open demands, plus those finished in the last `days` days (7 for the board).
+ async demands(days=7){
+  let after='0',all=[];const seen=new Set();const since=new Date(Date.now()-days*86400000).toISOString().replace(/\.\d{3}Z$/,'Z');
   do{if(seen.has(after))throw new Error('Invalid pagination');seen.add(after);const data=await this.request('/demandes?'+new URLSearchParams({estimation:'1',etat:'les_deux',include:'convois',terminees_depuis:since,limite:'100',apres:after}));all.push(...data.demandes);after=data.suite_apres;}while(after!==null);return all;
  }
 }

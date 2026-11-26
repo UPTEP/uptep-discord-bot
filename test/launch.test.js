@@ -77,3 +77,13 @@ test('Terminer une demande propose de confirmer le lancement',async()=>{
  await ui.handle({...base,customId:'uptep:apply:'+other});assert.deepEqual(payload.components,[]);
  }finally{fs.rmSync(dir,{recursive:true});}
 });
+
+test('Confirmer un lancement lists demands delivered up to 30 days ago, beyond the board snapshot',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'uptep-launch30-'));try{
+ const state=new State(dir);let payload,days;
+ const old={id:'591',iddemandeur:'1',pseudo_demandeur:'Joueur',objet:'Solarium',niveau:15,valide:true,fini:true,lancement_attendu:true,type_construction:'construction'};
+ const ui=new UI({state,api:{member:async()=>({player_id:'9',is_chaine:true}),demands:async d=>{days=d;return [old];}},snapshot:{get:async()=>[],invalidate(){}},refresh:async()=>{}});
+ await ui.handle({user:{id:'123'},customId:'uptep:launch',deferReply:async()=>{},editReply:async p=>payload=p,reply:async p=>payload=p});
+ assert.equal(days,30);assert.deepEqual(payload.components[0].toJSON().components[0].options.map(o=>o.value),['591']);
+ }finally{fs.rmSync(dir,{recursive:true});}
+});
