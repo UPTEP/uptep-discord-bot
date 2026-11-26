@@ -6,7 +6,11 @@ test('troop totals follow the site rule (first line, comma separated, unreadable
  assert.equal(troopsTotal('1 032 Jeunes Soldates Naines, 485 Soldates Naines, 29 Naines d’Elites.\nArrivée demain à 05h26'),1546);
  assert.equal(troopsTotal('illisible'),null);assert.equal(troopsTotal(null),null);
 });
-test('the target DM gives the exact arrival and the total, never the troop detail',()=>{
+test('the target DM gives the rounded arrival sent by the site and the total',()=>{
+ const line=floodDmLine({sender_pseudo:'A',pseudo:'B',location:'Dôme',arrival_at:'2026-11-26T09:12:00Z',arrival_target:'2026-11-26T09:30:00Z',troops:'10 022 Artilleuses.'});
+ assert.match(line,/vers <t:1795685400:f>.*heure arrondie/);assert.doesNotMatch(line,/1795684320/);assert.match(line,/10\s022 unités au total/);
+});
+test('without a rounded time (chef target), the target DM keeps the exact arrival and the total, never the troop detail',()=>{
  const line=floodDmLine({sender_pseudo:'A',pseudo:'B',location:'Dôme',arrival_at:'2026-11-26T09:12:00Z',troops:'10 022 Artilleuses, 28 Artilleuses d’Élites.'});
  assert.match(line,/<t:1795684320:F>/);assert.match(line,/10\s050 unités au total/);assert.doesNotMatch(line,/Artilleuses/);
  assert.match(floodDmLine({pseudo:'B',location:'Dôme',arrival_at:'2026-11-26T09:12:00Z',troops:'illisible'}),/détail réservé/);

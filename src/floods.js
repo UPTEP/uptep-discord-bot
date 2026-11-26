@@ -23,8 +23,9 @@ function troopsText(f){
  return f.troops_known?'détail réservé à l’attaquant':'non renseignées';
 }
 function floodLine(f){return `${f.sender_pseudo?'**'+esc(f.sender_pseudo)+'** → ':''}**${esc(f.pseudo)}** · ${esc(f.location)}\nArrivée : ${arrivalText(f)}\nTroupes : ${troopsText(f)}${f.warning?'\n⚠️ '+esc(f.warning):''}`;}
-// The target's DM: exact arrival (the target is concerned), total units only.
-export function floodDmLine(f){const total=troopsTotal(f.troops);return floodLine({...f,precision:'exact',troops:null,troops_total:total===null?null:fmt(String(total)),troops_known:!!String(f.troops??'').trim()});}
+// The target's DM: total units only, and the arrival rounded up by the site (arrival_target),
+// exact when the site sends none (a chef, or a flood queued before the rounding).
+export function floodDmLine(f){const total=troopsTotal(f.troops);return floodLine({...f,...(f.arrival_target?{arrival_at:f.arrival_target,precision:'approx'}:{precision:'exact'}),troops:null,troops_total:total===null?null:fmt(String(total)),troops_known:!!String(f.troops??'').trim()});}
 export function floodReplyCleanup(i,schedule=setTimeout){
  const originals={};let timer;
  for(const method of ['reply','editReply']){
