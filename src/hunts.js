@@ -39,7 +39,9 @@ export class Hunts{
  async all(i,page){
   const data=await this.api.request('/chasses?'+new URLSearchParams({discord_id:i.user.id,scope:'all',page:String(page)}));
   const e=new EmbedBuilder().setTitle('Toutes les chasses en cours').setColor(0x5f8a3a).setFooter({text:`${data.total} chasse${data.total>1?'s':''} · ${fmt(data.area)} cm² à venir · Page ${data.page}/${data.pages}`});
-  e.setDescription(data.hunts.length?data.hunts.map((h,n)=>{const ts=Math.floor(Date.parse(h.arrival_at)/1000);return `**${(data.page-1)*10+n+1}.** **${esc(h.pseudo)}** · ${fmt(h.area)} cm² · <t:${ts}:t> (<t:${ts}:R>)`;}).join('\n'):'Aucune chasse en cours enregistrée.');
+  // Times as the site lets this member see them: exact, rounded up ("vers") or hidden.
+  const when=h=>{if(h.precision==='hidden'||!h.arrival_at)return 'heure masquée';const ts=Math.floor(Date.parse(h.arrival_at)/1000);return (h.precision==='approx'?'vers ':'')+`<t:${ts}:t> (<t:${ts}:R>)`;};
+  e.setDescription(data.hunts.length?data.hunts.map((h,n)=>`**${(data.page-1)*10+n+1}.** **${esc(h.pseudo)}** · ${fmt(h.area)} cm² · ${when(h)}`).join('\n')+(data.hunts.some(h=>h.precision!=='exact')?`\n\n_Heures exactes pour le chasseur et les chefs, arrondies ${data.round||'à l’heure supérieure'} pour les rangs juste au-dessus, masquées pour les autres._`:''):'Aucune chasse en cours enregistrée.');
   const buttons=[];if(data.page>1)buttons.push(button(`list:${i.user.id}:${data.page-1}`,'Précédent'));if(data.page<data.pages)buttons.push(button(`list:${i.user.id}:${data.page+1}`,'Suivant'));
   await i.editReply({embeds:[e],components:buttons.length?[row(...buttons)]:[],allowedMentions:{parse:[]}});
  }

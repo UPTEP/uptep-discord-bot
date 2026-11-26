@@ -1,10 +1,30 @@
 import {ActionRowBuilder,ButtonBuilder,ButtonStyle,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags} from 'discord.js';
 import {parseFloods} from './flood-parser.js';
-import {escape as esc,short,UserError} from './domain.js';
+import {escape as esc,short,fmt,UserError} from './domain.js';
 const row=(...buttons)=>new ActionRowBuilder().addComponents(buttons);
 const button=(id,label,style=ButtonStyle.Secondary)=>new ButtonBuilder().setCustomId('uptep:flood:'+id).setLabel(label).setStyle(style);
 export function floodBoard(){return {embeds:[new EmbedBuilder().setColor(0xb96835).setTitle('⚔️ UPTEP · Suivi des floods').setDescription('Colle tes attaques en cours, vérifie le résultat puis confirme pour les enregistrer.\nLes destinataires associés sont avertis par MP. Les floods arrivés restent archivés et disparaissent des listes en cours.').setFooter({text:'UPTEP_FLOODS_V1'})],components:[row(button('declare','Déclarer des floods',ButtonStyle.Success),button('all','Tous les floods en cours',ButtonStyle.Primary),button('self','Floods vers moi',ButtonStyle.Primary))],allowedMentions:{parse:[]}};}
-function floodLine(f){const ts=Math.floor(Date.parse(f.arrival_at)/1000);return `${f.sender_pseudo?'**'+esc(f.sender_pseudo)+'** → ':''}**${esc(f.pseudo)}** · ${esc(f.location)}\nArrivée : <t:${ts}:F> (<t:${ts}:R>)${f.troops?'\nTroupes : '+esc(short(f.troops,250)):'\nTroupes : non renseignées'}${f.warning?'\n⚠️ '+esc(f.warning):''}`;}
+// Total units of a declared troops text (first line only), or null when unreadable: same rule as the site.
+export function troopsTotal(text){
+ const line=String(text??'').split('\n')[0].trim();if(!line)return null;let total=0;
+ for(const part of line.replace(/\.+$/,'').split(',')){const m=/^\s*([0-9][0-9 \u00a0\u202f]*?)\s+\D/u.exec(part);if(!m)return null;const n=Number(m[1].replace(/\D/g,''));if(n>100000000)return null;total+=n;}
+ return total;
+}
+// The site sends what the member may see: precision "approx" (rounded up) or "hidden" (no time),
+// and the troop detail only to the sender and the chefs (troops_total for the others).
+function arrivalText(f){
+ if(f.precision==='hidden'||!f.arrival_at)return 'heure masquée';
+ const ts=Math.floor(Date.parse(f.arrival_at)/1000);
+ return f.precision==='approx'?`vers <t:${ts}:f> (<t:${ts}:R>, heure arrondie)`:`<t:${ts}:F> (<t:${ts}:R>)`;
+}
+function troopsText(f){
+ if(f.troops)return esc(short(f.troops,250));
+ if(f.troops_total!=null)return `${esc(String(f.troops_total))} unités au total`;
+ return f.troops_known?'détail réservé à l’attaquant':'non renseignées';
+}
+function floodLine(f){return `${f.sender_pseudo?'**'+esc(f.sender_pseudo)+'** → ':''}**${esc(f.pseudo)}** · ${esc(f.location)}\nArrivée : ${arrivalText(f)}\nTroupes : ${troopsText(f)}${f.warning?'\n⚠️ '+esc(f.warning):''}`;}
+// The target's DM: exact arrival (the target is concerned), total units only.
+export function floodDmLine(f){const total=troopsTotal(f.troops);return floodLine({...f,precision:'exact',troops:null,troops_total:total===null?null:fmt(String(total)),troops_known:!!String(f.troops??'').trim()});}
 export function floodReplyCleanup(i,schedule=setTimeout){
  const originals={};let timer;
  for(const method of ['reply','editReply']){
@@ -61,5 +81,5 @@ export class Floods{
  }
  enqueue(floods){this.state.data.floodNotifications??={};for(const f of floods)if(f.target_discord&&!this.state.data.floodNotifications[f.id])this.state.data.floodNotifications[f.id]={flood:f,done:false};this.state.save();}
  flush(){if(this.flushing)return this.flushing;this.flushing=this.sendPending().finally(()=>{this.flushing=null;});return this.flushing;}
- async sendPending(){for(const [id,entry] of Object.entries(this.state.data.floodNotifications??{})){if(entry.done)continue;try{const f=entry.flood;const user=await this.client.users.fetch(f.target_discord);await user.send({embeds:[new EmbedBuilder().setTitle('⚔️ Un flood déclaré vers toi').setColor(0xb96835).setDescription(floodLine(f)).setFooter({text:`Flood #${id} · Déclaration UPTEP, pas une confirmation de combat`})],allowedMentions:{parse:[]},nonce:'flood-'+id,enforceNonce:true});entry.done=true;this.state.save();}catch(e){if([50007,50013,10013].includes(Number(e.code))){entry.done=true;this.state.save();}else console.error('MP flood différé :',e.name);}}}
+ async sendPending(){for(const [id,entry] of Object.entries(this.state.data.floodNotifications??{})){if(entry.done)continue;try{const f=entry.flood;const user=await this.client.users.fetch(f.target_discord);await user.send({embeds:[new EmbedBuilder().setTitle('⚔️ Un flood déclaré vers toi').setColor(0xb96835).setDescription(floodDmLine(f)).setFooter({text:`Flood #${id} · Déclaration UPTEP, pas une confirmation de combat`})],allowedMentions:{parse:[]},nonce:'flood-'+id,enforceNonce:true});entry.done=true;this.state.save();}catch(e){if([50007,50013,10013].includes(Number(e.code))){entry.done=true;this.state.save();}else console.error('MP flood différé :',e.name);}}}
 }
