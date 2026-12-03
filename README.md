@@ -72,7 +72,7 @@ Le fichier fourni utilise `/home/uptep/discord-bot` et `/usr/bin/node`. Configur
 
 Autoriser la lecture des salons et de l’historique, l’envoi de messages et les liens intégrés, y compris dans les fils utilisés. **Message Content Intent** est nécessaire à `/solde-terrain`. Le bot n’a pas besoin du droit Administrateur Discord.
 
-Dans le salon de veille (`WATCH_CHANNEL_ID`), le droit **Mentionner @everyone** est nécessaire au ping des bans ; sans lui, les bans sont postés sans ping. Les changements de diplomatie ne pingent jamais. Au premier démarrage, la veille part du dernier export Fourmizzz sans republier l’historique, puis poste chaque export suivant (environ toutes les heures).
+Dans le salon de veille (`WATCH_CHANNEL_ID`), le droit **Mentionner @everyone** est nécessaire au ping des bans ; sans lui, les bans sont postés sans ping. Les changements de diplomatie ne pingent pas, sauf une nouvelle guerre avec UPTEP : message à part avec @everyone et MP à chaque membre UPTEP associé à un ID Discord (une seule fois par membre, MP fermés ignorés). Au premier démarrage, la veille part du dernier export Fourmizzz sans republier l’historique, puis poste chaque export suivant (environ toutes les heures).
 
 Un salon de test utilise la vraie base si l’API reste celle de production. Les tests locaux ci-dessous n’envoient pas de messages Discord et ne modifient pas l’API.
 
