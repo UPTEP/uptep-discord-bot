@@ -46,6 +46,7 @@ chmod 600 .env
 | `CONVOY_CHANNEL_ID` | Salon du tableau des demandes et convois. |
 | `FLOOD_CHANNEL_ID` | Salon des floods, facultatif. |
 | `HUNT_CHANNEL_ID` | Salon de déclaration des chasses, facultatif. |
+| `WATCH_CHANNEL_ID` | Salon de veille diplomatie et bans, facultatif. Scope API `veille:read`. |
 | `UPTEP_API_URL` | `https://uptep.top/api/bot/v1`. |
 | `UPTEP_API_TOKEN` | Secret API avec les scopes des fonctions utilisées. |
 | `ADMIN_DISCORD_IDS` | IDs autorisés pour les rapports Discord et la suspension. |
@@ -70,6 +71,8 @@ Le fichier fourni utilise `/home/uptep/discord-bot` et `/usr/bin/node`. Configur
 ### Permissions Discord
 
 Autoriser la lecture des salons et de l’historique, l’envoi de messages et les liens intégrés, y compris dans les fils utilisés. **Message Content Intent** est nécessaire à `/solde-terrain`. Le bot n’a pas besoin du droit Administrateur Discord.
+
+Dans le salon de veille (`WATCH_CHANNEL_ID`), le droit **Mentionner @everyone** est nécessaire au ping des bans ; sans lui, les bans sont postés sans ping. Les changements de diplomatie ne pingent jamais. Au premier démarrage, la veille part du dernier export Fourmizzz sans republier l’historique, puis poste chaque export suivant (environ toutes les heures).
 
 Un salon de test utilise la vraie base si l’API reste celle de production. Les tests locaux ci-dessous n’envoient pas de messages Discord et ne modifient pas l’API.
 
